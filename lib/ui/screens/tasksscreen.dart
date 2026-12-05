@@ -13,16 +13,19 @@ class TasksScreen extends StatefulWidget {
     super.key,
     required this.onNewTask,
     required this.onEditTask,
+    this.showBottomAction = true,
   });
 
   final VoidCallback onNewTask;
   final ValueChanged<int> onEditTask;
+  final bool showBottomAction;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
 class _TasksScreenState extends State<TasksScreen> {
+  final ScrollController _scroll = ScrollController();
   List<TaskWithCount>? _items;
 
   @override
@@ -35,6 +38,7 @@ class _TasksScreenState extends State<TasksScreen> {
   @override
   void dispose() {
     Db.I.tick.removeListener(_reload);
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -113,100 +117,144 @@ class _TasksScreenState extends State<TasksScreen> {
     return Screen(
       child: Stack(
         children: <Widget>[
-          SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 28, bottom: 120),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  'Tasks',
-                  style: TextStyle(
-                    color: theme.text,
-                    fontFamily: titleFont,
-                    fontSize: 30,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (items != null) ...<Widget>[
-                  _TaskSectionHeading(
-                    title: 'Today',
-                    detail: '$doneCount of ${dueToday.length}',
-                    theme: theme,
-                  ),
-                  const SizedBox(height: 10),
-                  if (dueToday.isNotEmpty)
-                    for (var i = 0; i < dueToday.length; i++)
-                      _TaskRow(
-                        entry: dueToday[i],
-                        theme: theme,
-                        dueToday: true,
-                        last: i == dueToday.length - 1,
-                        onTap: () => _tick(dueToday[i]),
-                        onLongPress: () => _openActions(dueToday[i].task),
-                      )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(36, 12, 0, 4),
-                      child: Text(
-                        'Nothing planned for today.',
-                        style: TextStyle(color: theme.sub, fontSize: 14),
+          Scrollbar(
+            controller: _scroll,
+            thumbVisibility: false,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.only(top: 28, bottom: 120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Tasks',
+                          style: TextStyle(
+                            color: theme.text,
+                            fontFamily: titleFont,
+                            fontSize: 30,
+                          ),
+                        ),
                       ),
-                    ),
-                  if (otherDays.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 18),
+                      if (!widget.showBottomAction)
+                        Pressable(
+                          semanticLabel: 'New task',
+                          onTap: widget.onNewTask,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.fab,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                PlusIcon(color: theme.fabText, size: 18),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'New task',
+                                  style: TextStyle(
+                                    color: theme.fabText,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  if (items != null) ...<Widget>[
                     _TaskSectionHeading(
-                      title: 'Other days',
-                      detail:
-                          '${otherDays.length} ${otherDays.length == 1 ? 'task' : 'tasks'}',
+                      title: 'Today',
+                      detail: '$doneCount of ${dueToday.length}',
                       theme: theme,
                     ),
                     const SizedBox(height: 10),
-                    for (var i = 0; i < otherDays.length; i++)
-                      _TaskRow(
-                        entry: otherDays[i],
-                        theme: theme,
-                        dueToday: false,
-                        last: i == otherDays.length - 1,
-                        onTap: () => _openActions(otherDays[i].task),
-                        onLongPress: () => _openActions(otherDays[i].task),
+                    if (dueToday.isNotEmpty)
+                      for (var i = 0; i < dueToday.length; i++)
+                        _TaskRow(
+                          entry: dueToday[i],
+                          theme: theme,
+                          dueToday: true,
+                          last: i == dueToday.length - 1,
+                          onTap: () => _tick(dueToday[i]),
+                          onLongPress: () => _openActions(dueToday[i].task),
+                          showEditAffordance: !widget.showBottomAction,
+                          onEdit: () => widget.onEditTask(dueToday[i].task.id),
+                        )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(36, 12, 0, 4),
+                        child: Text(
+                          'Nothing planned for today.',
+                          style: TextStyle(color: theme.sub, fontSize: 14),
+                        ),
                       ),
+                    if (otherDays.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 18),
+                      _TaskSectionHeading(
+                        title: 'Other days',
+                        detail:
+                            '${otherDays.length} ${otherDays.length == 1 ? 'task' : 'tasks'}',
+                        theme: theme,
+                      ),
+                      const SizedBox(height: 10),
+                      for (var i = 0; i < otherDays.length; i++)
+                        _TaskRow(
+                          entry: otherDays[i],
+                          theme: theme,
+                          dueToday: false,
+                          last: i == otherDays.length - 1,
+                          onTap: () => _openActions(otherDays[i].task),
+                          onLongPress: () => _openActions(otherDays[i].task),
+                          showEditAffordance: !widget.showBottomAction,
+                          onEdit: () => widget.onEditTask(otherDays[i].task.id),
+                        ),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 20,
-            child: Center(
-              child: Pressable(
-                pressedScale: 0.95,
-                onTap: widget.onNewTask,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 24,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.fab,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      PlusIcon(color: theme.fabText, size: 20),
-                      const SizedBox(width: 10),
-                      Text(
-                        'New task',
-                        style: TextStyle(color: theme.fabText, fontSize: 17),
-                      ),
-                    ],
+          if (widget.showBottomAction)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 20,
+              child: Center(
+                child: Pressable(
+                  pressedScale: 0.95,
+                  onTap: widget.onNewTask,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 24,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.fab,
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        PlusIcon(color: theme.fabText, size: 20),
+                        const SizedBox(width: 10),
+                        Text(
+                          'New task',
+                          style: TextStyle(color: theme.fabText, fontSize: 17),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -255,6 +303,8 @@ class _TaskRow extends StatelessWidget {
     required this.last,
     required this.onTap,
     required this.onLongPress,
+    required this.showEditAffordance,
+    required this.onEdit,
   });
 
   final TaskWithCount entry;
@@ -263,6 +313,8 @@ class _TaskRow extends StatelessWidget {
   final bool last;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final bool showEditAffordance;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -288,17 +340,24 @@ class _TaskRow extends StatelessWidget {
                   children: <Widget>[
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: done ? colors.onSurface : theme.bg,
-                          border: Border.all(
-                            color: colors.onSurface,
-                            width: 1.5,
+                      child: Tooltip(
+                        message: done ? 'Mark incomplete' : 'Mark complete',
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 14,
+                          height: 14,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: done ? colors.onSurface : theme.bg,
+                            border: Border.all(
+                              color: colors.onSurface,
+                              width: 1.5,
+                            ),
                           ),
+                          child: done
+                              ? TaskCheckMark(color: theme.bg, size: 8)
+                              : null,
                         ),
                       ),
                     ),
@@ -349,6 +408,18 @@ class _TaskRow extends StatelessWidget {
                                 style: TextStyle(
                                   color: theme.sub,
                                   fontSize: 13,
+                                ),
+                              ),
+                            if (showEditAffordance)
+                              Tooltip(
+                                message: 'Edit task',
+                                child: Pressable(
+                                  semanticLabel: 'Edit task',
+                                  onTap: onEdit,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(6),
+                                    child: EditIcon(color: theme.sub, size: 17),
+                                  ),
                                 ),
                               ),
                           ],

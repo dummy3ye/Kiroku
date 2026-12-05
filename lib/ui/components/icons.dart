@@ -563,7 +563,10 @@ class ReviewIcon extends StatelessWidget {
         final spoke = Path()
           ..moveTo(cx, cy - r)
           ..lineTo(cx, cy)
-          ..lineTo(cx + r * math.cos(start + sweep), cy + r * math.sin(start + sweep));
+          ..lineTo(
+            cx + r * math.cos(start + sweep),
+            cy + r * math.sin(start + sweep),
+          );
         canvas.drawPath(spoke, outline);
       },
     );
@@ -769,6 +772,48 @@ class TaskCheckMark extends StatelessWidget {
           ..lineTo(s * 0.42, s * 0.74)
           ..lineTo(s * 0.82, s * 0.30);
         canvas.drawPath(path, paint);
+      },
+    );
+  }
+}
+
+class EditIcon extends StatelessWidget {
+  const EditIcon({super.key, required this.color, this.size = 18});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CanvasIcon(
+      color: color,
+      size: size,
+      draw: (canvas, size, color) {
+        final s = size.shortestSide;
+        final paint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.09
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        final pencil = Path()
+          ..moveTo(s * 0.24, s * 0.68)
+          ..lineTo(s * 0.66, s * 0.26)
+          ..lineTo(s * 0.79, s * 0.39)
+          ..lineTo(s * 0.37, s * 0.81)
+          ..lineTo(s * 0.20, s * 0.85)
+          ..close();
+        canvas.drawPath(pencil, paint);
+        canvas.drawLine(
+          Offset(s * 0.20, s * 0.85),
+          Offset(s * 0.24, s * 0.68),
+          paint,
+        );
+        canvas.drawLine(
+          Offset(s * 0.33, s * 0.72),
+          Offset(s * 0.72, s * 0.33),
+          paint,
+        );
       },
     );
   }

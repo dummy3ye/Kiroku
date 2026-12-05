@@ -8,9 +8,15 @@ import '../theme.dart';
 import 'icons.dart';
 
 class DayReview extends StatefulWidget {
-  const DayReview({super.key, required this.day, this.showTitle = true});
+  const DayReview({
+    super.key,
+    required this.day,
+    this.items,
+    this.showTitle = true,
+  });
 
   final String day;
+  final List<CheckIn>? items;
   final bool showTitle;
 
   @override
@@ -19,18 +25,34 @@ class DayReview extends StatefulWidget {
 
 class _DayReviewState extends State<DayReview> {
   List<CheckIn>? _items;
+  bool _listeningToDb = false;
 
   @override
   void initState() {
     super.initState();
-    Db.I.tick.addListener(_reload);
-    _reload();
+    if (widget.items != null) {
+      _items = widget.items;
+    } else {
+      Db.I.tick.addListener(_reload);
+      _listeningToDb = true;
+      _reload();
+    }
   }
 
   @override
   void didUpdateWidget(covariant DayReview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.day != widget.day) {
+    if (widget.items != null) {
+      if (_listeningToDb) {
+        Db.I.tick.removeListener(_reload);
+        _listeningToDb = false;
+      }
+      _items = widget.items;
+    } else if (oldWidget.day != widget.day || oldWidget.items != null) {
+      if (!_listeningToDb) {
+        Db.I.tick.addListener(_reload);
+        _listeningToDb = true;
+      }
       _items = null;
       _reload();
     }
@@ -38,11 +60,12 @@ class _DayReviewState extends State<DayReview> {
 
   @override
   void dispose() {
-    Db.I.tick.removeListener(_reload);
+    if (_listeningToDb) Db.I.tick.removeListener(_reload);
     super.dispose();
   }
 
   Future<void> _reload() async {
+    if (widget.items != null) return;
     final items = await Db.I.getDay(widget.day);
     if (!mounted) return;
     setState(() => _items = items);
@@ -75,7 +98,8 @@ class _DayReviewState extends State<DayReview> {
                 'Your day',
                 style: TextStyle(
                   color: theme.text,
-                  fontFamily: ThemeScope.of(context).notifier?.titleFont ?? serif,
+                  fontFamily:
+                      ThemeScope.of(context).notifier?.titleFont ?? serif,
                   fontSize: 30,
                 ),
               ),
@@ -96,11 +120,7 @@ class _DayReviewState extends State<DayReview> {
             padding: const EdgeInsets.only(top: 16),
             child: Text(
               'Add a mood to your check-ins to see your day as a map.',
-              style: TextStyle(
-                color: theme.sub,
-                fontSize: 15,
-                height: 22 / 15,
-              ),
+              style: TextStyle(color: theme.sub, fontSize: 15, height: 22 / 15),
             ),
           )
         else ...<Widget>[
@@ -134,7 +154,8 @@ class _DayReviewState extends State<DayReview> {
                                         Expanded(
                                           flex: part.flex,
                                           child: ColoredBox(
-                                            color: part.mood?.color ??
+                                            color:
+                                                part.mood?.color ??
                                                 Colors.transparent,
                                           ),
                                         ),
@@ -186,10 +207,7 @@ class _DayReviewState extends State<DayReview> {
                         Expanded(
                           child: Text(
                             pct.mood.label,
-                            style: TextStyle(
-                              color: theme.text,
-                              fontSize: 17,
-                            ),
+                            style: TextStyle(color: theme.text, fontSize: 17),
                           ),
                         ),
                         Text(
