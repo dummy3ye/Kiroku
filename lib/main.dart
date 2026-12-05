@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'data/db.dart';
+import 'platform/window_state.dart';
 import 'tasks/notifications.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Db.I.init();
+  await DesktopWindowState.initialize();
+  await TaskNotifications.initialize();
   final tasks = await Db.I.getTasksWithCount(Db.I.dayKey());
   await TaskNotifications.syncAll(tasks);
 

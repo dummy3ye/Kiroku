@@ -399,186 +399,206 @@ class _TaskEditorScreenState extends State<TaskEditorScreen> {
                         ),
                         Container(height: 1, color: theme.line),
                         const SizedBox(height: 24),
-                        _SectionLabel('Reminder', theme: theme),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => _toggleReminderTimes(!_hasTime),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                        if (TaskNotifications.supportsReminders) ...<Widget>[
+                          _SectionLabel('Reminder', theme: theme),
+                          const SizedBox(height: 10),
+                          if (TaskNotifications.reminderCapabilityNote
+                              case final note?)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Text(
+                                note,
+                                style: TextStyle(
+                                  color: theme.sub,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _toggleReminderTimes(!_hasTime),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        'Set time',
+                                        style: TextStyle(
+                                          color: theme.text,
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        !_hasTime
+                                            ? 'Optional reminder times'
+                                            : _reminders.isEmpty
+                                            ? 'Add a reminder time'
+                                            : '${_reminders.length} ${_reminders.length == 1 ? 'time' : 'times'} selected',
+                                        style: TextStyle(
+                                          color: theme.sub,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Switch(
+                                value: _hasTime,
+                                activeTrackColor: colors.primary,
+                                activeThumbColor: colors.onPrimary,
+                                inactiveTrackColor: theme.line,
+                                inactiveThumbColor: colors.outline,
+                                onChanged: _toggleReminderTimes,
+                              ),
+                            ],
+                          ),
+                          if (_hasTime) ...<Widget>[
+                            const SizedBox(height: 14),
+                            for (
+                              var index = 0;
+                              index < _reminders.length;
+                              index++
+                            ) ...<Widget>[
+                              if (index > 0)
+                                Container(height: 1, color: theme.line),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                child: Row(
                                   children: <Widget>[
-                                    Text(
-                                      'Set time',
-                                      style: TextStyle(
-                                        color: theme.text,
-                                        fontSize: 15,
+                                    Expanded(
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => setState(
+                                          () => _activeReminderIndex = index,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            Text(
+                                              formatTimeMinutes(
+                                                _reminders[index].timeMinutes,
+                                              ),
+                                              style: TextStyle(
+                                                color:
+                                                    _activeReminderIndex ==
+                                                        index
+                                                    ? theme.text
+                                                    : theme.sub,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              switch (_reminders[index]
+                                                  .remindBefore) {
+                                                null => 'Notifications off',
+                                                0 => 'At this time',
+                                                15 => '15 minutes before',
+                                                _ => 'Notifications off',
+                                              },
+                                              style: TextStyle(
+                                                color: theme.sub,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
+                                    Pressable(
+                                      pressedScale: 1,
+                                      pressedAlpha: 0.65,
+                                      onTap: () => _removeReminder(index),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(8),
+                                        child: Text(
+                                          'Remove',
+                                          style: TextStyle(
+                                            color: theme.sub,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (_activeReminderIndex == index) ...<Widget>[
+                                _RotatingClockPicker(
+                                  key: ValueKey<int>(
+                                    _reminders[index].id ?? -index - 1,
+                                  ),
+                                  minutes: _reminders[index].timeMinutes,
+                                  theme: theme,
+                                  onChanged: (value) =>
+                                      _setReminderTime(index, value),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Notification',
+                                  style: TextStyle(
+                                    color: theme.sub,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                _SegmentedControl(
+                                  options: const <String>[
+                                    'Off',
+                                    'At time',
+                                    '15m before',
+                                  ],
+                                  selectedIndex:
+                                      switch (_reminders[index].remindBefore) {
+                                        null => 0,
+                                        0 => 1,
+                                        15 => 2,
+                                        _ => 0,
+                                      },
+                                  theme: theme,
+                                  onSelected: (option) =>
+                                      _setReminderMode(index, switch (option) {
+                                        0 => null,
+                                        1 => 0,
+                                        _ => 15,
+                                      }),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                            ],
+                            Pressable(
+                              pressedScale: 1,
+                              pressedAlpha: 0.72,
+                              onTap: _addReminder,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    PlusIcon(color: colors.primary, size: 18),
+                                    const SizedBox(width: 8),
                                     Text(
-                                      !_hasTime
-                                          ? 'Optional reminder times'
-                                          : _reminders.isEmpty
-                                          ? 'Add a reminder time'
-                                          : '${_reminders.length} ${_reminders.length == 1 ? 'time' : 'times'} selected',
+                                      'Add reminder time',
                                       style: TextStyle(
-                                        color: theme.sub,
-                                        fontSize: 13,
+                                        color: colors.primary,
+                                        fontSize: 14,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                            Switch(
-                              value: _hasTime,
-                              activeTrackColor: colors.primary,
-                              activeThumbColor: colors.onPrimary,
-                              inactiveTrackColor: theme.line,
-                              inactiveThumbColor: colors.outline,
-                              onChanged: _toggleReminderTimes,
-                            ),
                           ],
-                        ),
-                        if (_hasTime) ...<Widget>[
-                          const SizedBox(height: 14),
-                          for (
-                            var index = 0;
-                            index < _reminders.length;
-                            index++
-                          ) ...<Widget>[
-                            if (index > 0)
-                              Container(height: 1, color: theme.line),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              child: Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => setState(
-                                        () => _activeReminderIndex = index,
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: <Widget>[
-                                          Text(
-                                            formatTimeMinutes(
-                                              _reminders[index].timeMinutes,
-                                            ),
-                                            style: TextStyle(
-                                              color:
-                                                  _activeReminderIndex == index
-                                                  ? theme.text
-                                                  : theme.sub,
-                                              fontSize: 15,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            switch (_reminders[index]
-                                                .remindBefore) {
-                                              null => 'Notifications off',
-                                              0 => 'At this time',
-                                              15 => '15 minutes before',
-                                              _ => 'Notifications off',
-                                            },
-                                            style: TextStyle(
-                                              color: theme.sub,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  Pressable(
-                                    pressedScale: 1,
-                                    pressedAlpha: 0.65,
-                                    onTap: () => _removeReminder(index),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8),
-                                      child: Text(
-                                        'Remove',
-                                        style: TextStyle(
-                                          color: theme.sub,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (_activeReminderIndex == index) ...<Widget>[
-                              _RotatingClockPicker(
-                                key: ValueKey<int>(
-                                  _reminders[index].id ?? -index - 1,
-                                ),
-                                minutes: _reminders[index].timeMinutes,
-                                theme: theme,
-                                onChanged: (value) =>
-                                    _setReminderTime(index, value),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Notification',
-                                style: TextStyle(
-                                  color: theme.sub,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              _SegmentedControl(
-                                options: const <String>[
-                                  'Off',
-                                  'At time',
-                                  '15m before',
-                                ],
-                                selectedIndex:
-                                    switch (_reminders[index].remindBefore) {
-                                      null => 0,
-                                      0 => 1,
-                                      15 => 2,
-                                      _ => 0,
-                                    },
-                                theme: theme,
-                                onSelected: (option) =>
-                                    _setReminderMode(index, switch (option) {
-                                      0 => null,
-                                      1 => 0,
-                                      _ => 15,
-                                    }),
-                              ),
-                              const SizedBox(height: 14),
-                            ],
-                          ],
-                          Pressable(
-                            pressedScale: 1,
-                            pressedAlpha: 0.72,
-                            onTap: _addReminder,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  PlusIcon(color: colors.primary, size: 18),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Add reminder time',
-                                    style: TextStyle(
-                                      color: colors.primary,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                         ],
                       ],
                     ),

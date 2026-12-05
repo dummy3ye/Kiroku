@@ -3,7 +3,8 @@
 [![Flutter CI](https://github.com/dummy3ye/Kiroku/actions/workflows/flutter-ci.yml/badge.svg?branch=master)](https://github.com/dummy3ye/Kiroku/actions/workflows/flutter-ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/dummy3ye/Kiroku)](https://github.com/dummy3ye/Kiroku/releases/latest)
 
-Private, local-first interstitial journaling for Android, built with Flutter.
+Private, local-first interstitial journaling for Android, Windows, Linux, and
+macOS, built with Flutter.
 
 Kiroku is for the small moment *between* tasks: write a couple of lines about how it went, note what's next, and (optionally) tag how you feel. Over time you get a calm timeline, an hour-by-hour mood map, and a browsable history — all on your device.
 
@@ -18,11 +19,11 @@ Kiroku is for the small moment *between* tasks: write a couple of lines about ho
 - **Task routines** — create one-time, daily, or weekly tasks, track multiple completions, and schedule independent local reminders.
 - **Your look** — choose from curated light and dark themes, system appearance, and title fonts.
 - **Take your data with you** — export the journal as readable Markdown or JSON.
-- **Private by design** — no accounts, analytics, ads, or runtime network requests. Journal data is stored in SQLite on the device.
+- **Private by design** — no accounts, analytics, ads, or runtime network requests. Journal data stays in a local SQLite database on each device.
 
 ## Install
 
-Download the APK and release notes from [GitHub Releases](https://github.com/dummy3ye/Kiroku/releases/latest). To install from a computer with ADB:
+Download the Android APK or a desktop archive and release notes from [GitHub Releases](https://github.com/dummy3ye/Kiroku/releases/latest). To install the Android app from a computer with ADB:
 
 ```bash
 adb install -r kiroku-v0.2.0.apk
@@ -32,7 +33,11 @@ The initial release APK is signed with the CI debug key and is intended for dire
 
 ## Build
 
-Requirements: Flutter stable (3.47 or newer), JDK 17, and Android SDK 36 (minimum Android API 26).
+Requirements: Flutter stable (3.47 or newer). Android builds also need JDK 17
+and Android SDK 36 (minimum Android API 26). Windows builds need Visual Studio
+with the Desktop development with C++ workload; Linux builds need Clang, CMake,
+Ninja, GTK 3 development files, and SQLite development files; macOS builds need
+Xcode.
 
 ```bash
 flutter pub get
@@ -40,6 +45,29 @@ flutter analyze
 flutter test --concurrency=1
 flutter build apk --debug
 ```
+
+Build a desktop target on its native OS:
+
+```bash
+flutter build windows --release
+flutter build linux --release
+flutter build macos --release
+```
+
+Desktop builds keep `kiroku.db` in that OS's application-support directory.
+Each computer has its own database; there is no sync. Markdown and JSON exports
+contain check-ins only, not a full database backup or task/settings data. Do not
+copy the live database while Kiroku is open. Desktop exports open a native save
+dialog. Controls can be reached with Tab and activated with Enter or Space.
+
+macOS schedules reminders through its notification service up to 30 days ahead;
+open Kiroku periodically to refresh that schedule. Windows and Linux use an
+in-process reminder scheduler, so Kiroku must remain open for desktop reminders
+to fire. Windows toast delivery requires a Start Menu shortcut registered with
+Kiroku's AppUserModelId; Kiroku creates this shortcut on first launch.
+macOS may ask for notification permission. Linux notification appearance and
+capabilities depend on the desktop environment. Release archives are portable
+builds, not signed installers.
 
 The same common tasks are available through the root `Makefile`:
 
@@ -79,9 +107,8 @@ environment from `.devcontainer/Dockerfile`; it includes `pre-commit` and the
 preconfigured Dart/Flutter extensions. VS Code also includes launch and task
 configurations for running, analyzing, testing, and building Kiroku.
 
-The project is a Flutter/Dart app, not a Visual Studio C++ project, so it has no
-`.vcxproj` file. `pubspec.yaml` defines the Flutter package, while
-`android/*.gradle.kts` configures the Android host.
+The project is a Flutter/Dart app. `pubspec.yaml` defines the shared Flutter
+package, while the platform runner directories hold native host/build settings.
 
 For local commits, install the optional hooks:
 
@@ -94,7 +121,7 @@ pre-commit run --all-files
 ## Tech
 
 - Dart + Flutter (Material widgets, custom-painted icons, app-specific theming)
-- Single-platform Android app (`com.kiroku.app`)
+- Android app (`com.kiroku.app`) and Windows, Linux, and macOS desktop runners
 - SQLite via `sqflite` (no backend, no network at runtime)
 - Min SDK 26 / Target SDK 36
 
@@ -111,6 +138,7 @@ lib/
 test/                  unit and widget tests
 test/fixtures/         test-only sample journal entries
 android/               Flutter Android host and native alarm receivers
+windows/, linux/, macos/ Flutter desktop hosts
 legacy/                archived Kotlin + Jetpack Compose app
 ```
 

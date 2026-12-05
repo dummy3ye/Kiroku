@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart' as mobile_sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../model/checkin.dart';
 import '../model/mood.dart';
@@ -26,12 +30,30 @@ class Db {
 
   Future<void> init() async {
     if (_db != null) return;
-    final dir = await getDatabasesPath();
-    _db = await openDatabase(
-      p.join(dir, _name),
-      version: _version,
-      onCreate: (db, version) => _createSchema(db),
-      onUpgrade: _upgrade,
+    late final String databasePath;
+    late final DatabaseFactory factory;
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      factory = databaseFactoryFfi;
+      final supportDirectory = await getApplicationSupportDirectory();
+      final appDirectoryPath =
+          p.basename(supportDirectory.path).toLowerCase() == 'com.kiroku.app'
+          ? supportDirectory.path
+          : p.join(supportDirectory.path, 'com.kiroku.app');
+      final appDirectory = Directory(appDirectoryPath);
+      await appDirectory.create(recursive: true);
+      databasePath = p.join(appDirectory.path, _name);
+    } else {
+      factory = mobile_sqflite.databaseFactory;
+      databasePath = p.join(await mobile_sqflite.getDatabasesPath(), _name);
+    }
+    _db = await factory.openDatabase(
+      databasePath,
+      options: OpenDatabaseOptions(
+        version: _version,
+        onCreate: (db, version) => _createSchema(db),
+        onUpgrade: _upgrade,
+      ),
     );
   }
 
@@ -219,6 +241,7 @@ class Db {
     String? dueDay,
   }) async {
     _validateReminders(reminders);
+    final existing = await getTask(id);
     final effectiveDueDay = schedule == TaskSchedule.once
         ? (dueDay ?? dayKey())
         : null;
@@ -239,6 +262,9 @@ class Db {
       );
       await _replaceReminders(txn, id, reminders);
     });
+    if (existing != null) {
+      await TaskNotifications.cancelTask(id, task: existing);
+    }
     final updated = await getTask(id);
     if (updated != null) {
       await TaskNotifications.syncTask(updated);
@@ -247,7 +273,7 @@ class Db {
   }
 
   Future<void> deleteTask(int id) async {
-    await TaskNotifications.cancelTask(id);
+    await TaskNotifications.cancelTask(id, task: await getTask(id));
     await _database.transaction((txn) async {
       await txn.delete(
         'task_reminders',
