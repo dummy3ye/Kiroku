@@ -1,6 +1,9 @@
 {
   "name": "Kiroku Flutter",
-  "image": "ghcr.io/cirruslabs/flutter:stable",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
   "customizations": {
     "vscode": {
       "extensions": [

@@ -32,7 +32,9 @@ Ported from Trunk (Expo/React Native) → Kotlin + Jetpack Compose → Flutter/D
 - [x] `flutter analyze` clean, all 25 tests pass, and `flutter build apk --debug`
       produces a working APK (Flutter 3.50.2 / Dart 3.14.2)
 - [x] GitHub CI, tag-based APK release workflow, pre-commit hooks, and
-      VS Code/Dev Container configuration
+      VS Code/Dev Container configuration with a project Dockerfile, handy
+      Makefile commands, support guidance, citation metadata, code ownership,
+      and GitHub Sponsors configuration
 
 ## Next
 - [ ] Confirm data survives app restart / process death on a real device

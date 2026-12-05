@@ -41,6 +41,15 @@ flutter test --concurrency=1
 flutter build apk --debug
 ```
 
+The same common tasks are available through the root `Makefile`:
+
+```bash
+make setup
+make check
+make debug-apk
+make install
+```
+
 Install the debug APK on a connected device:
 
 ```bash
@@ -65,9 +74,14 @@ scripts/waydroid-portrait.sh
 
 ### Development container and VS Code
 
-Open the repository in a Dev Container or Codespace to use the Flutter stable
-image and preconfigured Dart/Flutter extensions. VS Code also includes launch
-and task configurations for running, analyzing, testing, and building Kiroku.
+Open the repository in a Dev Container or Codespace to build the Flutter stable
+environment from `.devcontainer/Dockerfile`; it includes `pre-commit` and the
+preconfigured Dart/Flutter extensions. VS Code also includes launch and task
+configurations for running, analyzing, testing, and building Kiroku.
+
+The project is a Flutter/Dart app, not a Visual Studio C++ project, so it has no
+`.vcxproj` file. `pubspec.yaml` defines the Flutter package, while
+`android/*.gradle.kts` configures the Android host.
 
 For local commits, install the optional hooks:
 
@@ -106,7 +120,10 @@ Kiroku makes **no** network requests at runtime and includes **no** analytics or
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md) before opening an issue.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidance and
+[SUPPORT.md](SUPPORT.md) for bug reports and help. Please read
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md)
+before opening an issue.
 
 ## License
 
