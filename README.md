@@ -1,63 +1,108 @@
 # Kiroku
 
-Private, local-first interstitial journaling for Android.
+[![Flutter CI](https://github.com/dummy3ye/Kiroku/actions/workflows/flutter-ci.yml/badge.svg?branch=master)](https://github.com/dummy3ye/Kiroku/actions/workflows/flutter-ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/dummy3ye/Kiroku)](https://github.com/dummy3ye/Kiroku/releases/latest)
+
+Private, local-first interstitial journaling for Android, built with Flutter.
 
 Kiroku is for the small moment *between* tasks: write a couple of lines about how it went, note what's next, and (optionally) tag how you feel. Over time you get a calm timeline, an hour-by-hour mood map, and a browsable history — all on your device.
 
 > Kiroku (記録) means "record".
 
-## Features
+## What it does
 
-- **Check-ins, not diaries** — two short prompts ("How did that go?" / "What's next?") and you're back to work.
-- **Real-feeling moods** — Calm, Good, Okay, Drained, Anxious, Sad, Angry (not a sterile 1–5 scale).
-- **Today timeline** — a clean, time-stamped log of your day.
-- **Mood map** — see how your day actually felt, hour by hour.
-- **History** — browse past days and their timelines.
-- **Themes** — light (Sage, Blush, Latte, Linen) and dark (Plum, Dusk, Forest, Midnight), or follow the system.
-- **Export** — your data as readable **Markdown** or a full **JSON** backup.
-- **Private by design** — no accounts, no network, no analytics, no ads. Everything stays in a local SQLite database on your phone.
+- **Quick check-ins** — note how a task went and what is next, with an optional mood.
+- **A living timeline** — review today's entries or enable Infinitum to browse all days in one feed, with separate day headings and a choice of newest-first or oldest-first order.
+- **Mood review** — see time-weighted mood patterns across the day.
+- **Journal history** — browse prior days and open their entries.
+- **Task routines** — create one-time, daily, or weekly tasks, track multiple completions, and schedule independent local reminders.
+- **Your look** — choose from curated light and dark themes, system appearance, and title fonts.
+- **Take your data with you** — export the journal as readable Markdown or JSON.
+- **Private by design** — no accounts, analytics, ads, or runtime network requests. Journal data is stored in SQLite on the device.
 
-## Screenshots
+## Install
 
-<!-- Add screenshots to docs/screenshots/ and reference them here. -->
-_Placeholder — screenshots coming soon._
+Download the APK and release notes from [GitHub Releases](https://github.com/dummy3ye/Kiroku/releases/latest). To install from a computer with ADB:
+
+```bash
+adb install -r kiroku-v0.2.0.apk
+```
+
+The initial release APK is signed with the CI debug key and is intended for direct testing, not Play Store distribution. If Android rejects an update because the installed copy has a different signing key, export your journal before uninstalling; uninstalling clears local app data.
 
 ## Build
 
-Requirements: JDK 17 and an Android SDK (compile/target 35, min 26). A Gradle wrapper is included.
+Requirements: Flutter stable (3.47 or newer), JDK 17, and Android SDK 36 (minimum Android API 26).
 
 ```bash
-./gradlew :app:assembleDebug
+flutter pub get
+flutter analyze
+flutter test --concurrency=1
+flutter build apk --debug
 ```
 
 Install the debug APK on a connected device:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-Or open the project in Android Studio and run the `app` configuration.
+Or run it directly:
+
+```bash
+flutter run
+```
+
+### Testing on Waydroid
+
+Waydroid starts landscape. `scripts/waydroid-portrait.sh` sets a portrait
+display (`persist.waydroid.width/height`) and fits the app window to it on
+Hyprland. Run it again after launching the app if the window was recreated.
+
+```bash
+scripts/waydroid-portrait.sh
+```
+
+### Development container and VS Code
+
+Open the repository in a Dev Container or Codespace to use the Flutter stable
+image and preconfigured Dart/Flutter extensions. VS Code also includes launch
+and task configurations for running, analyzing, testing, and building Kiroku.
+
+For local commits, install the optional hooks:
+
+```bash
+pipx install pre-commit
+pre-commit install
+pre-commit run --all-files
+```
 
 ## Tech
 
-- Kotlin + Jetpack Compose (Material 3)
-- Single-module Android app (`com.kiroku.app`)
-- SQLite via `SQLiteOpenHelper` (no Room, no backend)
-- Min SDK 26 / Target SDK 35
+- Dart + Flutter (Material widgets, custom-painted icons, app-specific theming)
+- Single-platform Android app (`com.kiroku.app`)
+- SQLite via `sqflite` (no backend, no network at runtime)
+- Min SDK 26 / Target SDK 36
 
 ## Project layout
 
 ```
-app/src/main/java/com/kiroku/app/
-  data/        SQLite schema, queries, export
-  model/       Check-in and mood models
-  review/      pure mood-map math
-  ui/          theme + components + screens
+lib/
+  main.dart            startup, database and settings
+  data/db.dart         SQLite schema, migrations, queries
+  model/               check-in, mood, and task models
+  review/              pure mood-map calculations
+  tasks/               task rules and local reminder bridge
+  ui/                  themes, components, and screens
+test/                  unit and widget tests
+test/fixtures/         test-only sample journal entries
+android/               Flutter Android host and native alarm receivers
+legacy/                archived Kotlin + Jetpack Compose app
 ```
 
 ## Privacy
 
-Kiroku makes **no** network requests and includes **no** analytics or third-party SDKs that phone home. Your check-ins never leave your device unless you export them yourself.
+Kiroku makes **no** network requests at runtime and includes **no** analytics or third-party SDKs that phone home. Your check-ins never leave your device unless you export them yourself.
 
 ## Contributing
 
@@ -65,4 +110,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Please read [CODE_OF_CONDUCT.md](CODE_OF
 
 ## License
 
-[MIT](LICENSE) © Sagittarius
+[MIT](LICENSE)

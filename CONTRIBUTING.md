@@ -6,30 +6,33 @@ Thanks for taking the time to contribute. Kiroku is a small, private, local-firs
 
 - **Local-first and private.** No network requests, no analytics, no telemetry, no third-party SDKs that phone home.
 - **No paywalls, no gating, no accounts.** Everything stays free and unlocked.
-- **No emoji/glyph icons.** UI icons are vector-drawn (Canvas), not emoji.
+- **No emoji/glyph icons.** UI icons are custom-painted, not emoji.
 - **Small, focused changes.** One thing per pull request. Don't refactor unrelated code.
+- **`legacy/` is archived.** It holds the old Kotlin + Jetpack Compose app; don't add features there.
 
 ## Getting set up
 
-1. Install **JDK 17** and the Android SDK (platform 35).
-2. Clone the repo and open it in Android Studio (or use the CLI).
-3. Build the debug app:
+1. Install the **Flutter SDK** (stable channel), **JDK 17**, and Android SDK platform 36.
+2. Clone the repo.
+3. Fetch packages and run the app:
 
    ```bash
-   ./gradlew :app:assembleDebug
+   flutter pub get
+   flutter run
    ```
 
-4. Install on a connected device:
+4. Build a debug APK:
 
    ```bash
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
+   flutter build apk --debug
    ```
 
-`local.properties` is machine-specific (it points to your SDK) and is **not** committed.
+`android/local.properties` is machine-specific (it points to your SDK) and is **not** committed.
+Alternatively, open the repository in its Dev Container or a GitHub Codespace.
 
 ## Making a change
 
-1. Create a branch from `main`.
+1. Create a branch from `master`.
 2. Make your change, keeping it focused.
 3. Run the checks (see below) and confirm the app still builds.
 4. Open a pull request describing *what* changed and *why*.
@@ -37,11 +40,16 @@ Thanks for taking the time to contribute. Kiroku is a small, private, local-firs
 ## Checks
 
 ```bash
-./gradlew :app:assembleDebug
-./gradlew :app:lintDebug
+flutter analyze
+flutter test --concurrency=1
+flutter build apk --debug
 ```
 
-Please make sure the build passes before opening a PR. If you change UI, test in both a light and a dark theme and note anything you couldn't verify on-device.
+Please make sure analyze and tests pass before opening a PR. If you change UI, test in both a light and a dark theme and note anything you couldn't verify on-device.
+
+The repository includes an optional pre-commit configuration. Install it with
+`pipx install pre-commit` and `pre-commit install`; run all configured checks
+with `pre-commit run --all-files`.
 
 ## Commit messages
 

@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-Kiroku is a small personal app under active development. Security fixes are applied to the latest version on `main`.
+Kiroku is a small personal app under active development. Security fixes are applied to the latest version on `master`.
 
 | Version | Supported |
 | ------- | --------- |
-| latest (`main`) | yes |
+| latest (`master`) | yes |
 | older builds | no |
 
 ## Reporting a vulnerability

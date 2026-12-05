@@ -1,66 +1,83 @@
-# AGENTS.md — Kiroku
+# Kiroku — Agent and contributor notes
 
-Instructions for AI coding agents working in this repo.
-Read this fully before changing anything. Then read `ROADMAP.md`.
+Read this file and `ROADMAP.md` before changing the app.
 
-## What Kiroku is
-A private, local-first **interstitial journaling** app. Between tasks the user writes a short note
-(how it went / what's next), optionally tags a mood, and Kiroku turns that into a timeline,
-an hour-by-hour mood map, and a browsable history. Single user, single device, no accounts.
-Everything is **free and unlocked**. There is no paywall, trial, billing or feature flag. Never add one.
+## Product
 
-This is the Kotlin (Android, Jetpack Compose) port of the original Trunk (Expo/React Native) codebase.
+Kiroku is a private, local-first interstitial journal for Android. It is a
+single-user app with no accounts, backend, runtime network requests, telemetry,
+ads, paywalls, or feature gating. Journal data stays in the on-device SQLite
+database unless the user exports it.
+
+The current app is Flutter/Dart. `legacy/` contains the archived Kotlin +
+Jetpack Compose app; do not make new product changes there.
 
 ## Stack
-- Kotlin + Jetpack Compose (Material-free custom UI), single-module Android app
-- SQLite via `SQLiteOpenHelper` (no Room, no backend, no network calls, no analytics)
-- Min SDK 26, target/compile SDK 35
 
-## Commands
-```
-./gradlew :app:assembleDebug      # build debug APK (requires Android SDK/Gradle)
-./gradlew :app:lintDebug          # Android lint
-```
-(Gradle wrapper may need to be generated on the target machine with `gradle wrapper`.)
+- Flutter stable and Dart 3, using `material_ui` for Material widgets
+- SQLite through `sqflite`
+- Native Android alarm/notification receiver for local task reminders
+- Android application ID `com.kiroku.app`, min SDK 26, target/compile SDK 36
+- JDK 17 for Android builds
 
 ## Layout
+
+```text
+lib/
+  main.dart                 database/settings startup
+  app.dart                  theme host, tabs, and navigation
+  data/db.dart              SQLite schema, migrations, and queries
+  model/                    check-in, mood, and task models
+  review/review.dart        pure, time-weighted mood-map calculations
+  tasks/tasklogic.dart      pure task scheduling/completion rules
+  tasks/notifications.dart  local notification platform bridge
+  ui/theme.dart             themes and persisted display preferences
+  ui/components/            timeline, icons, and shared widgets
+  ui/screens/               Today, Tasks, Journal, Settings, and editors
+android/                    Flutter host and native notification receivers
+test/                       unit and widget tests
+test/fixtures/              test-only sample entries; never runtime-seeded
+legacy/                     archived Kotlin + Compose implementation
 ```
-app/src/main/java/com/kiroku/app/
-  MainActivity.kt          entry: loads theme, hosts navigation
-  data/Db.kt               SQLite schema + all queries + change tick
-  model/Mood.kt            4 moods (low/okay/good/great), colors, icons
-  model/CheckIn.kt         CheckIn data model
-  review/Review.kt         buildReview(): pure mood-map math (no UI)
-  ui/Theme.kt              5 themes + KirokuTheme/LocalTheme
-  ui/Format.kt             date/time formatting helpers
-  ui/components/           Screen, Timeline, CheckInSheet, DayReview
-  ui/screens/              Today, Review, History, Settings, Day screens
+
+## Data and behavior
+
+- Keep all database reads/writes in `lib/data/db.dart`.
+- Schema changes require a versioned `onUpgrade` migration; never discard user
+  data.
+- Keep mood-map and task rules pure and unit-testable outside widgets.
+- Mood-map segments last until the next rated check-in, or until now for today;
+  percentages are time-weighted.
+- Infinitum changes only the Today timeline data scope and day ordering.
+- Keep the app local-first and all features free and unlocked.
+
+## Design
+
+- Calm, editorial layouts with whitespace; use app theme tokens, not hard-coded
+  screen colors.
+- Mood colors are defined in `lib/model/mood.dart`.
+- Support all curated light and dark themes.
+- Icons are custom-painted/vector assets, not emoji or glyphs.
+- Keep check-in entry to two taps plus typing and avoid unrelated UI changes.
+
+## Commands
+
+```bash
+flutter pub get
+flutter analyze
+flutter test --concurrency=1
+flutter build apk --debug
 ```
 
-## Data model
-`checkins(id, text, mood NULL|low|okay|good|great, created_at ms, day 'YYYY-MM-DD')`
-`settings(key, value)`  — e.g. `theme`.
-Schema changes: add a migration step in `data/Db.kt` using `PRAGMA user_version`. Never drop user data.
+For release validation, CI also runs `flutter build apk --release` on version
+tags. Run `pre-commit install` after installing pre-commit to enable the
+repository hooks.
 
-## Mood-map rule (review/Review.kt)
-A mood lasts from its check-in until the next *rated* check-in (or "now" for today).
-Percentages are time-weighted. Keep this logic pure and unit-testable.
+## Contribution rules
 
-## Design rules
-- Calm, editorial, lots of whitespace. Serif for titles, sans for body.
-- Colors come from `LocalTheme.current`; mood colors only from `model/Mood.kt`. No hard-coded hex in screens.
-- Mood colors: low `#f0875a`, drained `#8a8fa8`, okay `#9b7fd4`, calm `#6fae8a`, good `#4a88d6`, great `#4cc9a0`.
-- One primary action per screen. Check-in must stay <= 2 taps + typing.
-- Every screen must work in all 5 themes (plum, sage, paper, ink, midnight).
-
-## Rules for agents
-1. **Local-first / private**: no network requests, no telemetry, no third-party SDKs that phone home.
-2. **No paywalls or gating**, ever.
-3. Small, focused diffs. One roadmap item per task. Don't refactor unrelated code.
-4. Don't add dependencies unless the roadmap item needs one.
-5. Keep DB access in `data/Db.kt`; keep pure logic out of composables.
-6. After each task: run the real build/lint check and paste output. If you cannot, say so plainly.
-7. If a request is ambiguous, pick the simplest option that matches the design rules and say what you chose.
-
-## Definition of done
-Build/lint passes (or you stated exactly why it couldn't be run) · works in at least two themes · no crashes · data survives app restart · ROADMAP.md updated.
+- Keep changes focused and follow existing patterns.
+- Do not add dependencies unless the feature needs one.
+- Do not add network calls, telemetry, or third-party SDKs that phone home.
+- Do not modify `legacy/` for current app features.
+- Run analyze, tests, and an Android build for changes that affect the app.
+- Update `ROADMAP.md` when completing a roadmap item.

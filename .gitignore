@@ -1,27 +1,49 @@
-# Gradle
-.gradle/
-/build/
-app/build/
-/captures/
-.externalNativeBuild/
-.cxx/
+# Dart / Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+*.ipr
+*.iws
 
-# Local machine / secrets
-/local.properties
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+
+# Gradle caches (any level)
+.gradle/
+.kotlin/
+
+# Android host
+android/.gradle/
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/key.properties
 *.jks
 *.keystore
 keystore.properties
 
-# IDE
-/.idea/
-*.iml
+# Local machine / secrets
+local.properties
+
+# Archived Kotlin/Compose implementation
+legacy/.gradle/
+legacy/.kotlin/
+legacy/build/
+legacy/app/build/
+legacy/local.properties
 
 # OS
 .DS_Store
 Thumbs.db
-
-# Kotlin
-/.kotlin/
 
 # Logs
 *.log

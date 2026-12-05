@@ -1,7 +1,15 @@
 version: 2
 updates:
-  - package-ecosystem: "gradle"
+  - package-ecosystem: "pub"
     directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "gradle"
+    directory: "/android"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
